@@ -1,0 +1,316 @@
+<?php
+include_once("inc_header.php");
+include_once("inc/inc_koneksi.php");
+include_once("inc/inc_fungsi.php");
+?>
+<?php $katakunci = (isset($_GET['katakunci'])) ? $_GET['katakunci'] : ""; ?>
+
+
+<!-- untuk kamus -->
+<div class="kolom">
+
+    <h2 class="btn-center">Cari Kosakata</h2>
+
+    <!-- TEXTAREA INPUT -->
+    <textarea id="keyword" placeholder="Masukkan kata..." rows="3"></textarea>
+
+    <!-- BUTTON DI TENGAH -->
+    <div class="btn-center">
+        <button class="btn btn-secondary" onclick=" cari()">Cari</button>
+
+    </div>
+
+    <!-- TEXTAREA HASIL -->
+
+    <textarea id="hasil" placeholder="Hasil akan muncul di sini..." readonly></textarea>
+    <div id="suggestions"></div>
+</div>
+
+<script>
+    function cari() {
+        let keyword = document.getElementById("keyword").value.trim();
+
+        // Masih larang angka
+        if (/[\d]/.test(keyword)) {
+            alert(" ❌ Tidak boleh mengandung angka.");
+            return;
+        }
+
+        // Tidak perlu cek 1 kata lagi (alert dihapus)
+        if (keyword === "") {
+            alert(" ❌ Input tidak boleh kosong.");
+            return;
+        }
+
+        fetch("search.php?keyword=" + encodeURIComponent(keyword))
+            .then(response => response.text())
+            .then(data => {
+                let hasil = document.getElementById("hasil");
+
+                hasil.value = data.replace(/&nbsp;/g, " ");
+
+                // reset tinggi
+                hasil.style.height = "auto";
+
+                // sesuaikan dengan isi
+                hasil.style.height = hasil.scrollHeight + "px";
+            })
+            .catch(() => {
+                document.getElementById("hasil").value = "Terjadi kesalahan.";
+            });
+    }
+</script>
+<script>
+    const keyword = document.getElementById("keyword");
+    const suggestions = document.getElementById("suggestions");
+
+    let timer = null;
+    let controller = null;
+
+    keyword.addEventListener("keyup", function() {
+
+        clearTimeout(timer);
+
+        if (controller) {
+            controller.abort();
+        }
+
+        let value = this.value.trim();
+
+        if (value === "") {
+            suggestions.innerHTML = "";
+            suggestions.style.display = "none";
+            return;
+        }
+
+        timer = setTimeout(function() {
+
+            controller = new AbortController();
+
+            fetch("suggest.php?keyword=" + encodeURIComponent(value), {
+                    signal: controller.signal
+                })
+
+                .then(res => res.json())
+
+                .then(data => {
+
+                    suggestions.innerHTML = "";
+
+                    if (data.length == 0) {
+
+                        suggestions.style.display = "none";
+                        return;
+
+                    }
+
+                    data.forEach(item => {
+
+                        let div = document.createElement("div");
+
+                        div.className = "suggest-item";
+
+                        div.innerHTML =
+                            "<strong>" + item.indonesia + "</strong> ↔ " + item.amahai;
+
+                        div.onclick = function() {
+
+                            keyword.value = this.innerText.replace(" ↔ ", " ");
+
+                            suggestions.innerHTML = "";
+                            suggestions.style.display = "none";
+
+                        };
+
+                        suggestions.appendChild(div);
+
+                    });
+
+                    suggestions.style.display = "block";
+
+                })
+
+                .catch(err => {
+
+                    if (err.name != "AbortError") {
+                        console.log(err);
+                    }
+
+                });
+
+        }, 300);
+
+    });
+
+    document.addEventListener("click", function(e) {
+
+        if (!suggestions.contains(e.target) && e.target != keyword) {
+
+            suggestions.innerHTML = "";
+            suggestions.style.display = "none";
+
+        }
+
+    });
+</script>
+<script>
+    document.querySelectorAll('nav a[href^="#"]').forEach(link => {
+
+        link.addEventListener("click", function(e) {
+
+            e.preventDefault();
+
+            const target = document.querySelector(this.getAttribute("href"));
+
+            if (!target) return;
+
+            const navHeight = document.querySelector("nav").offsetHeight;
+
+            window.scrollTo({
+                top: target.offsetTop - navHeight - 20,
+                behavior: "smooth"
+            });
+
+        });
+
+    });
+</script>
+<section id="tentang">
+    <div class="tengah">
+        <div class="kolom">
+            <p class="deskripsi">Tentang Website</p>
+            <h2>Kamus Online Indonesia – Amahai</h2>
+
+            <p>
+                Website ini dibuat sebagai media pelestarian Bahasa Amahai dengan
+                menyediakan layanan penerjemahan kosakata Indonesia ke Bahasa
+                Amahai maupun sebaliknya. Selain itu, website ini juga memuat
+                informasi mengenai sejarah dan budaya Negeri Amahai.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- untuk sejarah -->
+<section id="sejarah">
+    <div class="kolom2">
+        <img width="500" height="400" src="<?php echo ambil_gambar('1') ?>" class="img-thumbnail rounded-3" style="object-fit: cover;" />
+    </div>
+
+    <div class="kolom">
+        <h2>
+            <p>Mau Tau ?
+            <p>
+            <h2>
+
+                <h2><a>Tentang Sejarah Amahai</a></h2>
+
+                <?php echo maximum_kata(ambil_isi('1'), 30) ?>
+
+                <p>
+                    <a href="halaman.php?kategori=sejarah" class="tbl-pink">
+                        Pelajari Lebih Lanjut
+                    </a>
+                </p>
+    </div>
+</section>
+
+
+<!-- untuk budaya -->
+<section id="budaya">
+    <div class="kolom">
+
+        <h2>
+            <p>Apa Saja Sih ?
+            <p>
+            <h2>
+
+                <h2><a>Adat Dan Budaya Amahai</a></h2>
+
+                <?php echo maximum_kata(ambil_isi('2'), 30) ?>
+
+                <p>
+                    <a href="halaman.php?kategori=budaya" class="tbl-biru">
+                        Pelajari Lebih Lanjut
+                    </a>
+                </p>
+
+    </div>
+
+    <img width="500" height="400" src="<?php echo ambil_gambar('2') ?>" class="img-thumbnail rounded-3" style="object-fit: cover;" />
+</section>
+<!-- untuk galeri -->
+<section id="galeri">
+
+    <div class="tengah">
+
+        <!-- Deskripsi -->
+        <div class="kolom">
+            <p class="deskripsi">Contoh-contoh</p>
+            <h2>Galeri Amahai</h2>
+            <p>
+                Beberapa dokumentasi tempat bersejarah dan budaya Negeri Amahai.
+            </p>
+        </div>
+
+        <!-- Semua gambar -->
+        <div class="galeri-container">
+
+            <?php
+            $sql1 = "SELECT * FROM galeri ORDER BY id ASC";
+            $q1 = mysqli_query($koneksi, $sql1);
+
+            while ($r1 = mysqli_fetch_array($q1)) {
+            ?>
+
+                <div class="kartu-galeri">
+                    <a href="<?php echo buat_link_galeri($r1['id']) ?>">
+
+                        <img src="<?php echo url_dasar() . "/gambar/" . galeri_foto($r1['id']) ?>">
+
+                        <p><?php echo $r1['nama']; ?></p>
+
+                    </a>
+                </div>
+
+            <?php } ?>
+
+        </div>
+
+    </div>
+
+</section>
+<!-- untuk Dokumentassi -->
+<section id="dokumentasi">
+
+    <div class="tengah">
+
+        <p class="deskripsi">Dokumentasi</p>
+
+
+        <?php
+        $sql = "SELECT * FROM dokumen ORDER BY id ASC";
+        $q   = mysqli_query($koneksi, $sql);
+
+        while ($r = mysqli_fetch_assoc($q)) {
+        ?>
+            <div class="tengah">
+
+                <a>
+                    <?php echo $r['isi']; ?>
+                </a>
+                <?php echo $r['nama']; ?>
+            </div>
+
+        <?php } ?>
+
+    </div>
+
+</section>
+
+</body>
+
+</html>
+<?php
+include_once("inc_footer.php")
+?>

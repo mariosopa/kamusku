@@ -1,0 +1,20 @@
+{
+    "name": "wolfr/kamusonline",
+    "description": "vendor kamusonline",
+    "type": "projeck",
+    "license": "proprietary",
+    "autoload": {
+        "psr-4": {
+            "Wolfr\\Kamusonline\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "rioma wolf",
+            "email": "wolfrioma@gmail.com"
+        }
+    ],
+    "require": {
+        "phpmailer/phpmailer": "^7.1"
+    }
+}
